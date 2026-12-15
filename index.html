@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Levantamento de Visual Merchandising</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--tx:#14213d;--mut:#5b6678;--bd:#d8dee8;--pri:#0b3a82;--pri2:#0f4bab;--ok:#127a4f;--er:#b42318}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:var(--pri);color:#fff;padding:18px 16px}header div{max-width:720px;margin:0 auto}
+header h1{font-size:19px;margin:0;font-weight:650}header p{margin:2px 0 0;font-size:13.5px;opacity:.85}
+main{max-width:720px;margin:0 auto;padding:16px 16px 60px}
+.bar{height:6px;background:var(--bd);border-radius:6px;overflow:hidden;margin:4px 0 6px}.bar i{display:block;height:100%;background:var(--pri2);width:0;transition:width .3s}
+.st{font-size:13px;color:var(--mut);margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:20px;box-shadow:0 1px 2px rgba(20,33,61,.04)}
+h2{font-size:18px;margin:0 0 4px}.sub{color:var(--mut);font-size:14px;margin:0 0 14px}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 5px}label small{font-weight:400;color:var(--mut)}
+input,select,textarea{width:100%;padding:11px 12px;font:inherit;border:1px solid var(--bd);border-radius:8px;background:#fff;color:var(--tx)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--pri2);outline-offset:0;border-color:var(--pri2)}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{margin:0;font-weight:500;display:flex;gap:7px;align-items:center;border:1px solid var(--bd);border-radius:999px;padding:8px 13px;cursor:pointer;font-size:14.5px}
+.chips input{width:auto;margin:0}.chips label:has(input:checked){background:#e8f0fc;border-color:var(--pri2)}
+.err{color:var(--er);font-size:13.5px;margin-top:6px;min-height:18px}.bad{border-color:var(--er)!important}
+.nav{display:flex;gap:10px;margin-top:20px}.nav button{flex:1;padding:13px;border-radius:9px;font:600 16px inherit;cursor:pointer;border:1px solid var(--bd);background:#fff;color:var(--tx)}
+.nav .p{background:var(--pri);border-color:var(--pri);color:#fff}.nav button:disabled{opacity:.6;cursor:wait}
+.rv{width:100%;border-collapse:collapse;font-size:14.5px}.rv td{padding:7px 4px;border-bottom:1px solid var(--bd);vertical-align:top}.rv td:first-child{color:var(--mut);width:46%}
+.ok{text-align:center;padding:30px 10px}.ok .c{width:56px;height:56px;border-radius:50%;background:var(--ok);color:#fff;font-size:30px;line-height:56px;margin:0 auto 12px}
+.hp{position:absolute;left:-9999px;height:0;overflow:hidden}
+.note{font-size:12.5px;color:var(--mut);margin-top:14px;text-align:center}
+</style>
+</head>
+<body>
+<header><div><h1>Levantamento de Visual Merchandising</h1><p>Ferreira Costa · VM Corporativo</p></div></header>
+<main>
+<div id="top"><div class="bar"><i id="pg"></i></div><div class="st" id="st"></div></div>
+<div class="card" id="c"></div>
+<p class="note">Suas respostas só são enviadas quando você clica em <b>Finalizar</b> e ficam visíveis apenas para o VM Corporativo.</p>
+</main>
+<script>
+var API='https://vm-levantamento.santana24490.workers.dev';
+var LOJAS=['GUS','IMB','PAL','TAM','AJU','JPA','CAU','PNG','BAR'];
+var D={},step=0,sent=false,busy=false;
+var N=function(k,l){return '<div><label>'+l+'</label><input inputmode="numeric" data-k="'+k+'" min="0" max="9999" type="number"></div>'};
+var CH=function(k,arr,max){return '<div class="chips" data-ch="'+k+'" data-max="'+(max||0)+'">'+arr.map(function(v){return '<label><input type="checkbox" value="'+v+'">'+v+'</label>'}).join('')+'</div>'};
+var SEL=function(k,l,arr){return '<label>'+l+'</label><select data-k="'+k+'"><option value="">Selecione</option>'+arr.map(function(v){return '<option>'+v+'</option>'}).join('')+'</select>'};
+var STEPS=[
+{t:'Identificação',s:'Para sabermos de quem é cada resposta.',h:function(){return '<label>Matrícula</label><input data-k="matricula" inputmode="numeric" maxlength="12" autocomplete="off">'+
+'<label>Nome completo</label><input data-k="nome" maxlength="80" autocomplete="name">'+
+'<label>Loja</label><select data-k="loja"><option value="">Selecione sua loja</option>'+LOJAS.map(function(l){return '<option>'+l+'</option>'}).join('')+'</select>'+
+'<div class="hp" aria-hidden="true"><label>Site</label><input data-k="site" tabindex="-1" autocomplete="off"></div>'},
+v:function(){var m=D.matricula||'',e=[];if(!/^[0-9]{3,12}$/.test(m))e.push('Informe a matrícula (somente números).');if((D.nome||'').trim().length<3)e.push('Informe o nome completo.');if(LOJAS.indexOf(D.loja)<0)e.push('Selecione a loja.');return e}},
+{t:'Ambientes da loja',s:'Quantos ambientes existem hoje em cada categoria. Deixe em branco se não souber.',h:function(){return '<div class="g">'+N('vms','Nº de VMs na loja')+N('a_coz','Cozinhas')+N('a_mesa','Mesa posta')+N('a_casa','Casa Design / Casa Bianchini')+N('a_bric','Bricolagem')+N('a_bout','Boutiques')+N('a_aer','Aéreos')+N('a_ud','UD (Utilidades Domésticas)')+'</div>'},v:function(){return []}},
+{t:'Tempo médio das tarefas',s:'Uma estimativa já ajuda.',h:function(){return '<div class="g">'+N('t_aer','Troca de aéreo (horas)')+N('t_coz','Manutenção de cozinha (min)')+N('t_mesa','Mesa posta (min)')+N('t_bric','Bricolagem (min)')+'</div>'},v:function(){return []}},
+{t:'Estrutura e registro',s:'Recursos disponíveis e como as atividades são registradas hoje.',h:function(){return '<div class="g"><div>'+SEL('escada','Escada ou plataforma para aéreo?',['Sim','Não'])+'</div><div>'+SEL('nr35','VMs com NR-35 (altura)',['Todos','Alguns','Nenhum','Não sei'])+'</div><div>'+SEL('cel','Celular para foto e registro',['Sim, da empresa','Sim, pessoal','Não'])+'</div><div>'+SEL('net','Internet no setor',['Boa','Regular','Ruim'])+'</div></div>'+
+'<label>Como registram as atividades hoje?</label>'+CH('reg',['WhatsApp','Planilha','Papel','Sistema','Não registra'])},v:function(){return []}},
+{t:'Gargalos',s:'O que mais atrapalha o trabalho de VM na loja.',h:function(){return '<label>Marque até 3 gargalos</label>'+CH('garg',['Falta de tempo','Falta de pessoas','Falta de material','Comunicação','Ausência de VM','Demora de aprovação','Falta de produto','Outro'],3)+
+'<label>O que fica sempre por fazer? <small>(opcional)</small></label><input data-k="sempre" maxlength="300">'+
+'<label>Observação ou sugestão <small>(opcional)</small></label><textarea data-k="obs" rows="3" maxlength="600"></textarea>'},v:function(){return []}}
+];
+var LBL={matricula:'Matrícula',nome:'Nome',loja:'Loja',vms:'VMs',a_coz:'Cozinhas',a_mesa:'Mesa posta',a_casa:'Casa Design/Bianchini',a_bric:'Bricolagem',a_bout:'Boutiques',a_aer:'Aéreos',a_ud:'UD',t_aer:'Aéreo (h)',t_coz:'Cozinha (min)',t_mesa:'Mesa posta (min)',t_bric:'Bricolagem (min)',escada:'Escada',nr35:'NR-35',cel:'Celular',net:'Internet',reg:'Registro hoje',garg:'Gargalos',sempre:'Sempre por fazer',obs:'Observação'};
+var $=function(s){return document.querySelector(s)};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function grab(){document.querySelectorAll('[data-k]').forEach(function(e){D[e.dataset.k]=e.value});document.querySelectorAll('[data-ch]').forEach(function(w){D[w.dataset.ch]=[].slice.call(w.querySelectorAll('input:checked')).map(function(i){return i.value}).join(', ')})}
+function fill(){document.querySelectorAll('[data-k]').forEach(function(e){if(D[e.dataset.k]!=null)e.value=D[e.dataset.k]});document.querySelectorAll('[data-ch]').forEach(function(w){var a=(D[w.dataset.ch]||'').split(', ');w.querySelectorAll('input').forEach(function(i){i.checked=a.indexOf(i.value)>=0})})}
+function bar(){var n=STEPS.length+1;$('#pg').style.width=Math.round((step+1)/n*100)+'%';$('#st').textContent='Etapa '+(step+1)+' de '+n+(step<STEPS.length?' · '+STEPS[step].t:' · Revisão')}
+function render(){bar();var c=$('#c');
+ if(step<STEPS.length){var s=STEPS[step];c.innerHTML='<h2>'+s.t+'</h2><p class="sub">'+s.s+'</p>'+s.h()+'<div class="err" id="er" role="alert"></div><div class="nav">'+(step?'<button id="bk">Voltar</button>':'')+'<button class="p" id="nx">Continuar</button></div>';fill();
+  $('#nx').onclick=function(){grab();var e=s.v();if(e.length){$('#er').textContent=e.join(' ');return}step++;render();window.scrollTo(0,0)};
+  if(step)$('#bk').onclick=function(){grab();step--;render()};
+  c.querySelectorAll('[data-ch]').forEach(function(w){var m=+w.dataset.max;if(m)w.addEventListener('change',function(ev){if(w.querySelectorAll('input:checked').length>m){ev.target.checked=false}})});
+ }else{var rows=Object.keys(LBL).filter(function(k){return D[k]!==undefined&&D[k]!==''}).map(function(k){return '<tr><td>'+LBL[k]+'</td><td>'+esc(D[k])+'</td></tr>'}).join('');
+  c.innerHTML='<h2>Revise e finalize</h2><p class="sub">Confira suas respostas. Nada foi enviado ainda.</p><table class="rv">'+rows+'</table><div class="err" id="er" role="alert"></div><div class="nav"><button id="bk">Voltar e corrigir</button><button class="p" id="fn">Finalizar e enviar</button></div>';
+  $('#bk').onclick=function(){step--;render()};$('#fn').onclick=send}}
+async function send(){if(busy)return;busy=true;var b=$('#fn');b.disabled=true;b.textContent='Enviando…';
+ try{if(D.site)D.site='';var r=await fetch(API+'/enviar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(D)});
+  if(!r.ok)throw new Error(r.status);sent=true;
+  $('#top').style.display='none';document.querySelector('.note').style.display='none';
+  $('#c').innerHTML='<div class="ok"><div class="c">✓</div><h2>Resposta enviada</h2><p class="sub">Obrigado, '+esc((D.nome||'').split(' ')[0])+'! Sua resposta da loja '+esc(D.loja)+' foi recebida pelo VM Corporativo.<br>Você pode fechar esta página.</p></div>';D={};window.scrollTo(0,0)}
+ catch(e){busy=false;b.disabled=false;b.textContent='Finalizar e enviar';$('#er').textContent='Não foi possível enviar agora. Verifique a internet e tente novamente. Suas respostas continuam preenchidas.'}}
+window.addEventListener('beforeunload',function(e){if(!sent&&(D.matricula||D.nome)){e.preventDefault();e.returnValue=''}});
+render();
+</script>
+</body></html>
