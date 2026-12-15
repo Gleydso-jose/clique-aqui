@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Painel VM — Levantamento</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--tx:#14213d;--mut:#5b6678;--bd:#d8dee8;--pri:#0b3a82;--ok:#127a4f;--er:#b42318}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:var(--pri);color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}header h1{font-size:18px;margin:0;flex:1}
+button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--bd);background:#fff;color:var(--tx);cursor:pointer}button.p{background:var(--pri);color:#fff;border-color:var(--pri)}header button{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}header button.p{background:#fff;color:var(--pri);border-color:#fff}
+main{padding:16px 18px;max-width:1400px;margin:0 auto}
+.login{max-width:360px;margin:70px auto;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:24px}.login h2{margin:0 0 4px}.login input{width:100%;padding:11px;border:1px solid var(--bd);border-radius:8px;font:inherit;margin:12px 0}
+.er{color:var(--er);min-height:20px;font-size:14px}
+.k{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}.kp{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px 16px;min-width:150px}.kp b{display:block;font-size:26px}.kp span{color:var(--mut);font-size:13px}
+.pill{display:inline-block;padding:3px 11px;border-radius:99px;font-size:13px;border:1px solid var(--bd);margin:2px;background:#fff}.pill.y{background:var(--ok);border-color:var(--ok);color:#fff}
+.bar{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}.bar input,.bar select{padding:9px 11px;border:1px solid var(--bd);border-radius:8px;font:inherit;background:#fff}.bar input{flex:1;min-width:200px}
+.tw{overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:10px;max-height:68vh}
+table{border-collapse:collapse;width:100%;font-size:13.5px;white-space:nowrap}th,td{padding:8px 11px;border-bottom:1px solid var(--bd);text-align:left}th{position:sticky;top:0;background:#eef2f8;color:var(--mut);cursor:pointer;user-select:none}
+td.w{white-space:normal;min-width:220px;max-width:320px}.x{color:var(--er);cursor:pointer;border:0;background:none;padding:2px 6px}
+.empty{padding:30px;text-align:center;color:var(--mut)}
+</style>
+</head>
+<body>
+<header><h1>Painel VM — Levantamento das lojas</h1><span id="hb" hidden><button id="rf">Atualizar</button> <button id="cv" class="p">Exportar CSV</button> <button id="lo">Sair</button></span></header>
+<main>
+<div class="login" id="lg"><h2>Acesso restrito</h2><div style="color:var(--mut);font-size:14px">Informe a chave de administrador.</div><input id="kk" type="password" autocomplete="off" placeholder="Chave de acesso"><div class="er" id="le"></div><button class="p" id="go" style="width:100%">Entrar</button></div>
+<div id="ap" hidden>
+<div class="k"><div class="kp"><b id="n1">0</b><span>respostas</span></div><div class="kp"><b id="n2">0/9</b><span>lojas com resposta</span></div></div>
+<div id="pl"></div>
+<div class="bar"><input id="q" placeholder="Buscar por nome, matrícula ou texto"><select id="fl"><option value="">Todas as lojas</option></select></div>
+<div class="tw"><table id="tb"></table></div>
+</div></main>
+<script>
+var API='https://vm-levantamento.santana24490.workers.dev';
+var LOJAS=['GUS','IMB','PAL','TAM','AJU','JPA','CAU','PNG','BAR'];
+var C=[['loja','Loja'],['matricula','Matrícula'],['nome','Nome'],['vms','VMs'],['a_coz','Cozinhas'],['a_mesa','Mesa posta'],['a_casa','Casa Design/Bianchini'],['a_bric','Bricolagem'],['a_bout','Boutiques'],['a_aer','Aéreos'],['a_ud','UD'],['t_aer','Aéreo (h)'],['t_coz','Cozinha (min)'],['t_mesa','Mesa posta (min)'],['t_bric','Bricolagem (min)'],['escada','Escada'],['nr35','NR-35'],['cel','Celular'],['net','Internet'],['reg','Registro hoje'],['garg','Gargalos'],['sempre','Sempre por fazer'],['obs','Observação'],['recebido','Recebido em']];
+var rows=[],key='',sk=null,sd=1;
+var $=function(s){return document.querySelector(s)};
+function fmt(k,v){if(k==='recebido'&&v)return new Date(v).toLocaleString('pt-BR');return v==null?'':v}
+async function api(m,p){var r=await fetch(API+'/admin'+(p||''),{method:m||'GET',headers:{'X-Admin-Key':key}});if(r.status===401)throw new Error('401');if(!r.ok)throw new Error('erro');return r.json()}
+async function load(){var d=await api();rows=d.rows||[];draw()}
+function draw(){
+ var q=$('#q').value.toLowerCase(),f=$('#fl').value;
+ var got={};rows.forEach(function(r){got[r.loja]=1});
+ $('#n1').textContent=rows.length;$('#n2').textContent=Object.keys(got).length+'/9';
+ var pl=$('#pl');pl.textContent='';LOJAS.forEach(function(l){var s=document.createElement('span');s.className='pill'+(got[l]?' y':'');s.textContent=l;pl.appendChild(s)});
+ var v=rows.filter(function(r){return(!f||r.loja===f)&&(!q||JSON.stringify(r).toLowerCase().indexOf(q)>=0)});
+ v.sort(function(a,b){var x=a[sk||'recebido'],y=b[sk||'recebido'];if(x===y)return 0;if(x===''||x==null)return 1;if(y===''||y==null)return-1;return(x>y?1:-1)*(sk?sd:-1)});
+ var t=$('#tb');t.textContent='';
+ if(!v.length){t.innerHTML='<tr><td class="empty">Nenhuma resposta ainda.</td></tr>';return}
+ var h=t.insertRow();C.forEach(function(c){var th=document.createElement('th');th.textContent=c[1];th.onclick=function(){if(sk===c[0])sd=-sd;else{sk=c[0];sd=1}draw()};h.appendChild(th)});h.appendChild(document.createElement('th'));
+ v.forEach(function(r){var tr=t.insertRow();C.forEach(function(c){var td=tr.insertCell();td.textContent=fmt(c[0],r[c[0]]);if(['garg','sempre','obs','reg'].indexOf(c[0])>=0)td.className='w'});
+  var td=tr.insertCell(),b=document.createElement('button');b.className='x';b.textContent='Excluir';b.onclick=async function(){if(!confirm('Excluir a resposta de '+r.nome+' ('+r.matricula+')?'))return;try{await api('DELETE','?m='+encodeURIComponent(r.matricula));await load()}catch(e){alert('Não foi possível excluir.')}};td.appendChild(b)})}
+async function enter(k){key=k;try{await load();sessionStorage.setItem('vmk',k);$('#lg').hidden=true;$('#ap').hidden=false;$('#hb').hidden=false}catch(e){key='';sessionStorage.removeItem('vmk');$('#le').textContent=e.message==='401'?'Chave incorreta.':'Não foi possível conectar.'}}
+LOJAS.forEach(function(l){var o=document.createElement('option');o.textContent=l;$('#fl').appendChild(o)});
+$('#go').onclick=function(){enter($('#kk').value.trim())};$('#kk').onkeydown=function(e){if(e.key==='Enter')enter($('#kk').value.trim())};
+$('#q').oninput=draw;$('#fl').onchange=draw;$('#rf').onclick=load;
+$('#lo').onclick=function(){sessionStorage.removeItem('vmk');location.reload()};
+$('#cv').onclick=function(){var q=function(s){s=String(s==null?'':s);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+ var l=[C.map(function(c){return q(c[1])}).join(';')].concat(rows.map(function(r){return C.map(function(c){return q(fmt(c[0],r[c[0]]))}).join(';')}));
+ var b=new Blob(['﻿'+l.join('\r\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='levantamento_vm.csv';a.click()};
+var s0=sessionStorage.getItem('vmk');if(s0)enter(s0);
+</script>
+</body></html>
