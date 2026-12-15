@@ -35,7 +35,7 @@ td.w{white-space:normal;min-width:220px;max-width:320px}.x{color:var(--er);curso
 <script>
 var API='https://vm-levantamento.santana24490.workers.dev';
 var LOJAS=['GUS','IMB','PAL','TAM','AJU','JPA','CAU','PNG','BAR'];
-var C=[['loja','Loja'],['matricula','Matrícula'],['nome','Nome'],['vms','VMs'],['a_coz','Cozinhas'],['a_mesa','Mesa posta'],['a_casa','Casa Design/Bianchini'],['a_bric','Bricolagem'],['a_bout','Boutiques'],['a_aer','Aéreos'],['garg','Gargalos'],['sempre','Sempre por fazer'],['obs','Observação'],['recebido','Recebido em']];
+var C=[['loja','Loja'],['matricula','Matrícula'],['nome','Nome'],['vms','VMs'],['a_coz','Cozinhas'],['a_mesa','Mesa posta'],['a_casa','Casa Design/Bianchini'],['a_bric','Bricolagem'],['a_bout','Boutiques'],['a_aer','Aéreos'],['a_desat','Desatualizados'],['cob','Dias sem VM'],['cobre','Quem cobre'],['nr35','NR-35'],['motivo','Motivo reprovação'],['garg','Gargalos'],['obs','Observação'],['recebido','Recebido em']];
 var rows=[],key='',sk=null,sd=1;
 var $=function(s){return document.querySelector(s)};
 function fmt(k,v){if(k==='recebido'&&v)return new Date(v).toLocaleString('pt-BR');return v==null?'':v}
